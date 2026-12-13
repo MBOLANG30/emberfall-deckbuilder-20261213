@@ -1,0 +1,133 @@
+// The 32-card pool and 10 relics of EMBERFALL.
+// A card's play(ctx, up) uses the combat context: hit, hitAll, block, draw,
+// energy, burn, expose, weaken, strength, heal, flow, thorns, regen, exhaustSelf.
+// `up` is true when the card has been upgraded at a rest site or by an event.
+const C = (id, name, cost, type, rarity, art, hue, desc, upDesc, play, extra = {}) =>
+  ({ id, name, cost, type, rarity, art, hue, desc, upDesc, play, ...extra });
+
+export const CARDS = [
+  // --- starter staples ---
+  C("trident", "Trident Jab", 1, "attack", "starter", "trident", 190,
+    "Deal 6 damage.", "Deal 9 damage.", (c, u) => c.hit(u ? 9 : 6)),
+  C("tideguard", "Tide Guard", 1, "skill", "starter", "wave", 200,
+    "Gain 5 Block.", "Gain 8 Block.", (c, u) => c.block(u ? 8 : 5)),
+  C("emberdart", "Ember Dart", 0, "attack", "starter", "flame", 22,
+    "Deal 3 damage.\nApply 1 Burn.", "Deal 4 damage.\nApply 2 Burn.",
+    (c, u) => { c.hit(u ? 4 : 3); c.burn(u ? 2 : 1); }),
+  // --- common attacks ---
+  C("magmaslash", "Magma Slash", 1, "attack", "common", "flame", 14,
+    "Deal 8 damage.\nApply 2 Burn.", "Deal 11 damage.\nApply 3 Burn.",
+    (c, u) => { c.hit(u ? 11 : 8); c.burn(u ? 3 : 2); }),
+  C("riptide", "Riptide Cut", 1, "attack", "common", "wave", 205,
+    "Deal 5 damage twice.", "Deal 7 damage twice.",
+    (c, u) => { c.hit(u ? 7 : 5); c.hit(u ? 7 : 5); }),
+  C("coralspike", "Coral Spike", 1, "attack", "common", "spike", 330,
+    "Deal 7 damage.\nApply 1 Exposed.", "Deal 9 damage.\nApply 2 Exposed.",
+    (c, u) => { c.hit(u ? 9 : 7); c.expose(u ? 2 : 1); }),
+  C("ashenfang", "Ashen Fang", 1, "attack", "common", "fang", 265,
+    "Deal 6 damage.\nApply 1 Weak.", "Deal 8 damage.\nApply 2 Weak.",
+    (c, u) => { c.hit(u ? 8 : 6); c.weaken(u ? 2 : 1); }),
+  C("steamvent", "Steam Vent", 1, "attack", "common", "steam", 180,
+    "Deal 4 to ALL foes.\nApply 1 Burn to ALL.", "Deal 6 to ALL foes.\nApply 2 Burn to ALL.",
+    (c, u) => { c.hitAll(u ? 6 : 4); c.burnAll(u ? 2 : 1); }, { target: "all" }),
+  C("harpoon", "Harpoon Line", 2, "attack", "common", "harpoon", 35,
+    "Deal 14 damage.\nDraw 1 card.", "Deal 18 damage.\nDraw 1 card.",
+    (c, u) => { c.hit(u ? 18 : 14); c.draw(1); }),
+  // --- common skills ---
+  C("shellwall", "Shell Wall", 1, "skill", "common", "shell", 45,
+    "Gain 8 Block.", "Gain 11 Block.", (c, u) => c.block(u ? 11 : 8), { target: "self" }),
+  C("undertow", "Undertow", 1, "skill", "common", "wave", 215,
+    "Gain 4 Block.\nDraw 2 cards.", "Gain 6 Block.\nDraw 2 cards.",
+    (c, u) => { c.block(u ? 6 : 4); c.draw(2); }, { target: "self" }),
+  C("kindling", "Kindling", 0, "skill", "common", "flame", 30,
+    "Gain 1 Energy.\nExhaust.", "Gain 1 Energy.\nDraw 1. Exhaust.",
+    (c, u) => { c.energy(1); if (u) c.draw(1); }, { target: "self", exhaust: true }),
+  C("brineveil", "Brine Veil", 1, "skill", "common", "veil", 170,
+    "Apply 2 Weak.\nGain 4 Block.", "Apply 3 Weak.\nGain 6 Block.",
+    (c, u) => { c.weaken(u ? 3 : 2); c.block(u ? 6 : 4); }),
+  C("pearldiver", "Pearl Diver", 1, "skill", "common", "pearl", 300,
+    "Draw 2 cards.\nGain 6 gold.", "Draw 3 cards.\nGain 10 gold.",
+    (c, u) => { c.draw(u ? 3 : 2); c.gold(u ? 10 : 6); }, { target: "self" }),
+  C("secondwind", "Second Wind", 1, "skill", "common", "wind", 150,
+    "Heal 4 HP.\nExhaust.", "Heal 7 HP.\nExhaust.",
+    (c, u) => c.heal(u ? 7 : 4), { target: "self", exhaust: true }),
+  // --- uncommon ---
+  C("embernova", "Ember Nova", 2, "attack", "uncommon", "nova", 18,
+    "Deal 10 to ALL foes.\nApply 2 Burn to ALL.", "Deal 13 to ALL foes.\nApply 3 Burn to ALL.",
+    (c, u) => { c.hitAll(u ? 13 : 10); c.burnAll(u ? 3 : 2); }, { target: "all" }),
+  C("glassreef", "Glass Reef", 2, "skill", "uncommon", "reef", 160,
+    "Gain 14 Block.\nGain 3 Thorns.", "Gain 18 Block.\nGain 5 Thorns.",
+    (c, u) => { c.block(u ? 18 : 14); c.thorns(u ? 5 : 3); }, { target: "self" }),
+  C("furnaceheart", "Furnace Heart", 1, "power", "uncommon", "heart", 8,
+    "POWER: +1 Strength.\nBurn ticks +1.", "POWER: +2 Strength.\nBurn ticks +1.",
+    (c, u) => { c.strength(u ? 2 : 1); c.burnBonus(1); }, { target: "self" }),
+  C("tidalengine", "Tidal Engine", 1, "power", "uncommon", "engine", 195,
+    "POWER: Flow +1 each turn\n(+1 Energy next turn).", "POWER: Flow +2 each turn.",
+    (c, u) => c.flowPower(u ? 2 : 1), { target: "self" }),
+  C("cinderstorm", "Cinder Storm", 2, "attack", "uncommon", "storm", 26,
+    "Deal 4 damage 3 times\nto random enemies.", "Deal 5 damage 4 times\nto random enemies.",
+    (c, u) => { for (let i = 0; i < (u ? 4 : 3); i++) c.hitRandom(u ? 5 : 4); }, { target: "all" }),
+  C("abyssalgrasp", "Abyssal Grasp", 2, "attack", "uncommon", "grasp", 255,
+    "Deal 12 damage.\nApply 2 Exposed, 1 Weak.", "Deal 16 damage.\nApply 3 Exposed, 2 Weak.",
+    (c, u) => { c.hit(u ? 16 : 12); c.expose(u ? 3 : 2); c.weaken(u ? 2 : 1); }),
+  C("kelparmour", "Kelp Armour", 1, "power", "uncommon", "kelp", 130,
+    "POWER: Regen 2 HP\nat turn start.", "POWER: Regen 3 HP\nat turn start.",
+    (c, u) => c.regen(u ? 3 : 2), { target: "self" }),
+  C("pressurewave", "Pressure Wave", 1, "skill", "uncommon", "wave", 225,
+    "Gain Block equal to\ncards in hand ×3.", "Gain Block equal to\ncards in hand ×4.",
+    (c, u) => c.block(c.handSize() * (u ? 4 : 3)), { target: "self" }),
+  C("ignition", "Ignition", 1, "skill", "uncommon", "flame", 20,
+    "Double ALL Burn\non enemies. Exhaust.", "Triple ALL Burn\non enemies. Exhaust.",
+    (c, u) => c.multiplyBurn(u ? 3 : 2), { target: "all", exhaust: true }),
+  C("siphon", "Siphon Current", 1, "attack", "uncommon", "siphon", 285,
+    "Deal 7 damage.\nHeal HP equal to damage.", "Deal 10 damage.\nHeal HP equal to damage.",
+    (c, u) => c.siphon(u ? 10 : 7)),
+  // --- rare ---
+  C("crownfall", "Crownfall", 3, "attack", "rare", "crown", 42,
+    "Deal 24 damage.\nApply 3 Burn, 2 Exposed.", "Deal 32 damage.\nApply 4 Burn, 3 Exposed.",
+    (c, u) => { c.hit(u ? 32 : 24); c.burn(u ? 4 : 3); c.expose(u ? 3 : 2); }),
+  C("leviathanmaw", "Leviathan Maw", 2, "attack", "rare", "maw", 350,
+    "Deal 9 damage.\nIf it kills, gain 2 Energy\nand draw 2.", "Deal 13 damage.\nIf it kills, gain 2 Energy\nand draw 2.",
+    (c, u) => c.maw(u ? 13 : 9)),
+  C("phoenixplume", "Phoenix Plume", 2, "skill", "rare", "plume", 32,
+    "Heal 10 HP. Draw 2.\nGain 1 Energy. Exhaust.", "Heal 14 HP. Draw 2.\nGain 1 Energy. Exhaust.",
+    (c, u) => { c.heal(u ? 14 : 10); c.draw(2); c.energy(1); }, { target: "self", exhaust: true }),
+  C("obsidianform", "Obsidian Form", 2, "power", "rare", "obsidian", 270,
+    "POWER: +2 Strength,\n+4 Thorns, Block 8.", "POWER: +3 Strength,\n+6 Thorns, Block 12.",
+    (c, u) => { c.strength(u ? 3 : 2); c.thorns(u ? 6 : 4); c.block(u ? 12 : 8); }, { target: "self" }),
+  C("tsunamibell", "Tsunami Bell", 3, "attack", "rare", "bell", 210,
+    "Deal 16 to ALL foes.\nApply 2 Weak to ALL.", "Deal 21 to ALL foes.\nApply 3 Weak to ALL.",
+    (c, u) => { c.hitAll(u ? 21 : 16); c.weakenAll(u ? 3 : 2); }, { target: "all" }),
+  C("gildedgamble", "Gilded Gamble", 0, "skill", "rare", "coin", 48,
+    "Draw 3 cards.\nLose 3 HP. Exhaust.", "Draw 4 cards.\nLose 3 HP. Exhaust.",
+    (c, u) => { c.draw(u ? 4 : 3); c.loseHp(3); }, { target: "self", exhaust: true }),
+  C("heartofdeep", "Heart of the Deep", 2, "power", "rare", "heart", 320,
+    "POWER: Draw +1 each turn.\nRegen 1.", "POWER: Draw +1 each turn.\nRegen 2, +1 Strength.",
+    (c, u) => { c.drawPower(1); c.regen(u ? 2 : 1); if (u) c.strength(1); }, { target: "self" }),
+];
+export const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+export const STARTER_DECK = [
+  "trident", "trident", "trident", "trident",
+  "tideguard", "tideguard", "tideguard", "tideguard",
+  "emberdart", "emberdart",
+];
+export const RARITY_COLORS = {
+  starter: "#9fb6bd", common: "#cfd8dc", uncommon: "#4fc3f7", rare: "#ffd54f",
+};
+export function draftPool(rarity) {
+  return CARDS.filter((c) => c.rarity === rarity);
+}
+
+export const RELICS = [
+  { id: "embercore", name: "Ember Core", glyph: "◆", hue: 20, desc: "Burn you apply +1." },
+  { id: "tidepearl", name: "Tide Pearl", glyph: "●", hue: 200, desc: "Start combat with 8 Block." },
+  { id: "gildedfin", name: "Gilded Fin", glyph: "▲", hue: 45, desc: "+40% gold from battles." },
+  { id: "coralcrown", name: "Coral Crown", glyph: "♛", hue: 335, desc: "+10 Max HP. Heal 10 now." },
+  { id: "stormlantern", name: "Storm Lantern", glyph: "✦", hue: 55, desc: "First card each combat costs 0." },
+  { id: "abyssaleye", name: "Abyssal Eye", glyph: "◎", hue: 270, desc: "Draw +1 on turn 1." },
+  { id: "magmaboot", name: "Magma Boots", glyph: "▼", hue: 12, desc: "Heal 3 HP after each battle." },
+  { id: "kelpcloak", name: "Kelp Cloak", glyph: "❧", hue: 135, desc: "Regen 1 HP each turn." },
+  { id: "obsidiantooth", name: "Obsidian Tooth", glyph: "†", hue: 285, desc: "Attacks deal +2 damage." },
+  { id: "sunkenbell", name: "Sunken Bell", glyph: "♪", hue: 215, desc: "+1 Energy on turn 1." },
+];
+export const RELIC_BY_ID = Object.fromEntries(RELICS.map((r) => [r.id, r]));
